@@ -10,20 +10,25 @@
   /* ── 操作介面 ── */
   #side { position: fixed; inset: 0 auto 0 0; width: 380px; display: flex; flex-direction: column; background: #fff;
           border-right: 1px solid #d5dbe3; font: 14px/1.5 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; color: #1f2a37; }
-  #side .scroll { flex: 1; overflow-y: auto; padding: 16px 18px 8px; }
+  #side .scroll { flex: none; max-height: 52vh; overflow-y: auto; padding: 16px 18px 4px; }
+  #side .listwrap { flex: 1; min-height: 140px; margin: 0 18px 8px; display: flex; flex-direction: column; }
+  #side .listwrap .box { flex: 1; overflow-y: auto; border-top: 1px solid #e1e6ec; }
+  table.list thead th { position: sticky; top: 0; background: #fff; }
   #side h1 { font-size: 18px; margin: 0 0 2px; color: #1f4e79; }
   #side .sub { color: #6b7785; font-size: 12px; margin-bottom: 14px; }
-  .card { border: 1px solid #e1e6ec; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .card { border: 1px solid #e1e6ec; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
   .card h2 { font-size: 13px; color: #1f4e79; margin: 0 0 8px; letter-spacing: 1px; }
-  .drop { display: block; border: 2px dashed #a9bcd1; border-radius: 8px; padding: 14px; text-align: center; color: #4a6785; cursor: pointer; background: #f6f9fc; }
+  .drop { display: block; border: 2px dashed #a9bcd1; border-radius: 8px; padding: 9px; text-align: center; color: #4a6785; cursor: pointer; background: #f6f9fc; }
   .drop:hover, body.drag .drop { background: #e6f0fa; border-color: #1f5f99; }
   .drop input { display: none; }
   #info { margin-top: 6px; font-size: 12px; color: #6b7785; }
-  .grid { display: grid; grid-template-columns: 72px 1fr; gap: 7px 8px; align-items: center; }
+  .grid { display: grid; grid-template-columns: 56px 1fr 56px 1fr; gap: 7px 6px; align-items: center; }
+  .grid .full { grid-column: 2 / -1; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; }
   .grid label { color: #4b5563; }
   input[type=text], input[type=date] { width: 100%; padding: 5px 8px; border: 1px solid #c8d1dc; border-radius: 6px; font: inherit; }
   input[type=text]:focus, input[type=date]:focus { outline: 2px solid #9cc3e6; border-color: #1f5f99; }
-  #tErr { grid-column: 2; color: #c62828; font-size: 12px; }
+  #tErr { grid-column: 1 / -1; color: #c62828; font-size: 12px; }
   #tErr:empty { display: none; }
   .seg { display: inline-flex; border: 1px solid #c8d1dc; border-radius: 6px; overflow: hidden; }
   .seg label { padding: 4px 14px; cursor: pointer; }
@@ -107,27 +112,19 @@
     </div>
 
     <div class="card">
-      <h2>2　刀表<span class="links"><a id="selAll">全選</a><a id="selNone">全不選</a></span></h2>
-      <table class="list">
-        <thead><tr><th></th><th>時間</th><th>姓名</th><th>手術</th></tr></thead>
-        <tbody id="list"><tr><td colspan="4" style="color:#9aa4af">匯入後顯示；86008C 預設勾選</td></tr></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>3　回診資訊（套用全部）</h2>
+      <h2>2　回診資訊（套用全部）</h2>
       <div class="grid">
-        <label for="rDate">日期</label><input type="date" id="rDate">
-        <label for="rTime">時間</label><input type="text" id="rTime" placeholder="1430、14:30、9">
-        <span id="tErr"></span>
+        <label for="rDate">日期</label><input type="date" id="rDate" class="full">
+        <label for="rTime">時間</label><input type="text" id="rTime" placeholder="1430">
         <label for="room">第幾診</label><input type="text" id="room" placeholder="12">
-        <label for="doc">醫師姓氏</label><input type="text" id="doc" placeholder="預設：清單主刀">
-        <label for="code">主治代號</label><input type="text" id="code" placeholder="MA7046">
+        <span id="tErr"></span>
+        <label for="doc">醫師</label><input type="text" id="doc" placeholder="預設主刀姓" class="full">
       </div>
+      <div id="codes" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
-      <h2>4　地點與說明（套用全部）</h2>
+      <h2>3　地點與說明（套用全部）</h2>
       <div class="seg">
         <label><input type="radio" name="loc" value="基隆" checked>基隆</label>
         <label><input type="radio" name="loc" value="林口">林口</label>
@@ -146,6 +143,13 @@
       注意事項：<textarea id="tAtt"></textarea>
       <button id="tReset" class="small">恢復預設文字</button>
     </details>
+  </div>
+  <div class="card listwrap">
+    <h2>4　刀表<span class="links"><a id="selAll">全選</a><a id="selNone">全不選</a></span></h2>
+    <div class="box"><table class="list">
+      <thead><tr><th></th><th>時間</th><th>姓名</th><th>手術</th></tr></thead>
+      <tbody id="list"><tr><td colspan="4" style="color:#9aa4af">匯入後顯示；86008C 預設勾選</td></tr></tbody>
+    </table></div>
   </div>
   <div class="foot">
     <button id="print" disabled>列印 0 張</button>
@@ -179,6 +183,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 
 let txt = JSON.parse(localStorage.getItem('slipText') || 'null') || { notes: DEF_NOTES, att: DEF_ATT };
 let pts = [], surg = null;   // surg: Date of surgery
+const codeMap = JSON.parse(localStorage.getItem('codeMap') || '{}');   // 主刀姓名 → 主治代號（記在本機）
 
 function parseCSV(s) {
   const rows = []; let row = [], f = '', q = false;
@@ -249,12 +254,16 @@ function applyCommon(keys) {
     }
     if (keys.includes('room')) p.room = $('room').value;
     if (keys.includes('doc')) p.doc = $('doc').value || (p.surgeon || '').slice(0, 1);
-    if (keys.includes('code')) p.code = $('code').value;
     if (keys.includes('loc')) p.loc = document.querySelector('input[name=loc]:checked').value;
     if (keys.includes('chk')) p.chk = [...document.querySelectorAll('.chk')].map(x => x.checked);
   }
 }
-const ALL = ['rDate', 'rTime', 'room', 'doc', 'code', 'loc', 'chk'];
+const ALL = ['rDate', 'rTime', 'room', 'doc', 'loc', 'chk'];
+
+function renderCodes() {
+  const names = [...new Set(pts.map(p => p.surgeon))];
+  $('codes').innerHTML = names.map(n => `<div class="grid" style="margin-top:6px"><label title="主治代號">${esc(n)}</label><input type="text" class="full" data-s="${esc(n)}" value="${esc(codeMap[n] || '')}" placeholder="主治代號（會記住）"></div>`).join('');
+}
 
 function ed(i, k, cls = 'ul') { return `<span class="ed ${cls}" contenteditable data-i="${i}" data-k="${k}">${esc(pts[i][k])}</span>`; }
 function tg(i, k, val) { const on = pts[i][k] === val; return `<span class="tg" data-i="${i}" data-k="${k}" data-v="${val}">${on ? '☑' : '☐'}</span>`; }
@@ -266,9 +275,9 @@ function form(i) {
   return `<section class="page">
   <div class="hdr"><h1>眼科開刀後檢查回診單</h1><div class="dt">${dt}</div></div>
   <table class="f">
-    <colgroup><col style="width:17mm"><col><col style="width:28mm"><col><col style="width:15mm"><col style="width:27mm"><col style="width:15mm"><col style="width:18mm"></colgroup>
+    <colgroup><col style="width:17mm"><col><col style="width:28mm"><col><col style="width:15mm"><col style="width:33mm"><col style="width:15mm"><col style="width:13mm"></colgroup>
     <tr class="r1"><th>姓名</th><td>${ed(i,'name','cell')}</td><th>病歷號碼</th><td>${ed(i,'chart','cell')}</td>
-      <th>性別</th><td>${tg(i,'sex','男')}男 ${tg(i,'sex','女')}女</td><th>年齡</th><td>${ed(i,'age','cell')}</td></tr>
+      <th>性別</th><td style="white-space:nowrap">${tg(i,'sex','男')}男 ${tg(i,'sex','女')}女</td><th>年齡</th><td>${ed(i,'age','cell')}</td></tr>
     <tr class="r2"><th>回診<br>時間</th><td colspan="7">${ed(i,'m')} 月 ${ed(i,'d')} 日（${tg(i,'ap','上午')}上午 ${tg(i,'ap','下午')}下午）${ed(i,'h')} 時 ${ed(i,'mi')} 分</td></tr>
     <tr class="r3"><th>回診<br>地點</th><td colspan="7" class="loc"><div class="in">
       <div class="l"><div>${tg(i,'loc','基隆')} 基隆 5 樓眼科門診區 第 ${ed(i,'room')} 診</div><div>${tg(i,'loc','林口')} 林口 兒童大樓 1 樓 11 眼科病房護理站</div></div>
@@ -303,12 +312,14 @@ async function load(files) {
   for (const p of pts) {
     p.proc = p.procs.map(x => x.name.replace(/ECCE/g, 'PEA')).join(' + ') + (p.eye ? ` (${p.eye})` : '');
     p.print = p.procs.some(x => DEFAULT_PRINT_CODES.includes(x.code));
+    p.code = codeMap[p.surgeon] || '';
   }
   if (surg && !$('rDate').value) {                // 預設回診日 = 手術隔天
     const d = new Date(surg); d.setDate(d.getDate() + 1);
     $('rDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
   applyCommon(ALL);
+  renderCodes();
   renderList();
   render();
   $('info').textContent = pts.length
@@ -321,10 +332,15 @@ addEventListener('dragover', e => { e.preventDefault(); document.body.classList.
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); if (e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
 
-['rDate', 'rTime', 'room', 'doc', 'code'].forEach(id => $(id).addEventListener('input', () => { applyCommon([id]); render(); }));
+['rDate', 'rTime', 'room', 'doc'].forEach(id => $(id).addEventListener('input', () => { applyCommon([id]); render(); }));
 document.querySelectorAll('input[name=loc]').forEach(x => x.addEventListener('change', () => { applyCommon(['loc']); render(); }));
 document.querySelectorAll('.chk').forEach(x => x.addEventListener('change', () => { applyCommon(['chk']); render(); }));
 $('print').addEventListener('click', () => window.print());
+$('codes').addEventListener('input', e => {
+  const n = e.target.dataset.s; if (n === undefined) return;
+  codeMap[n] = e.target.value.trim(); localStorage.setItem('codeMap', JSON.stringify(codeMap));
+  pts.forEach(p => { if (p.surgeon === n) p.code = codeMap[n]; }); render();
+});
 
 $('list').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-i]'); if (!tr) return;
