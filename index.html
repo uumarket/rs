@@ -62,7 +62,7 @@
   </div>
   <div>
     <label>回診日期 <input type="date" id="rDate"></label>
-    <label>時間 <input type="time" id="rTime" step="300"></label>
+    <label>時間 <input type="text" id="rTime" placeholder="1430" style="width:5em"></label><span id="tErr" style="color:#c00;margin-right:14px"></span>
     <label>第 <input type="text" id="room" style="width:3em"> 診</label>
     <label>醫師姓氏 <input type="text" id="doc" placeholder="依清單主刀" style="width:6em"></label>
     <label>主治代號 <input type="text" id="code" placeholder="如 MA7046" style="width:7em"></label>
@@ -158,11 +158,11 @@ const mins = t => { const [a, b] = (t || '0:0').split(':'); return +a * 60 + (+b
 
 // 共用欄位 → 寫入每位病人
 function applyCommon(keys) {
-  const rd = $('rDate').value, rt = $('rTime').value;
+  const rd = $('rDate').value, rt = parseTime($('rTime').value);
   for (const p of pts) {
     if (keys.includes('rDate')) { const d = rd ? new Date(rd + 'T00:00') : null; p.m = d ? d.getMonth() + 1 : ''; p.d = d ? d.getDate() : ''; }
-    if (keys.includes('rTime')) {
-      if (rt) { let [H, M] = rt.split(':').map(Number); p.ap = H < 12 ? '上午' : '下午'; p.h = H > 12 ? H - 12 : H; p.mi = String(M).padStart(2, '0'); }
+    if (keys.includes('rTime') && rt !== null) {
+      if (rt) { const [H, M] = rt; p.ap = H < 12 ? '上午' : '下午'; p.h = H > 12 ? H - 12 : H; p.mi = String(M).padStart(2, '0'); }
       else { p.ap = ''; p.h = ''; p.mi = ''; }
     }
     if (keys.includes('room')) p.room = $('room').value;
@@ -171,6 +171,17 @@ function applyCommon(keys) {
     if (keys.includes('loc')) p.loc = document.querySelector('input[name=loc]:checked').value;
     if (keys.includes('chk')) p.chk = [...document.querySelectorAll('.chk')].map(x => x.checked);
   }
+}
+// 1430 / 14:30 / 930 / 14 → [H, M]；空白 → ''；格式錯 → null
+function parseTime(v) {
+  v = v.normalize('NFKC').trim();
+  let H, M = 0;
+  if (!v) { $('tErr').textContent = ''; return ''; }
+  if (v.includes(':')) [H, M] = v.split(':').map(Number);
+  else if (/^\d{1,4}$/.test(v)) { if (v.length <= 2) H = +v; else { H = +v.slice(0, -2); M = +v.slice(-2); } }
+  const ok = Number.isInteger(H) && Number.isInteger(M) && H >= 0 && H <= 23 && M >= 0 && M <= 59;
+  $('tErr').textContent = ok ? '' : '時間格式錯（例：1430、14:30、9）';
+  return ok ? [H, M] : null;
 }
 const ALL = ['rDate', 'rTime', 'room', 'doc', 'code', 'loc', 'chk'];
 
