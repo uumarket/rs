@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>眼科開刀後檢查回診單</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e8e8e8; font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif; color: #000; }
+  #panel { position: sticky; top: 0; z-index: 9; background: #fff; border-bottom: 1px solid #bbb; padding: 10px 16px;
+           font: 14px/1.9 -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  #panel label { margin-right: 14px; white-space: nowrap; }
+  #panel input[type=text] { width: 6em; }
+  #panel button { font-size: 14px; padding: 3px 14px; }
+  #info { color: #06c; margin-left: 8px; }
+  #panel details textarea { width: 100%; height: 9em; font-size: 13px; }
+  .hint { color: #777; font-size: 12px; }
+
+  #forms { padding: 16px 0; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 6px #999;
+          padding: 12mm 12mm 12mm 25mm; page-break-after: always; break-after: page; }
+  .hdr { position: relative; text-align: center; margin-bottom: 3mm; }
+  .hdr h1 { font-size: 20pt; margin: 0 0 2mm; letter-spacing: 2px; }
+  .hdr .dt { text-align: right; font-size: 13pt; }
+  table.f { width: 100%; border-collapse: collapse; font-size: 13pt; table-layout: fixed; }
+  table.f th, table.f td { border: 1px solid #000; padding: 1.5mm 2mm; vertical-align: middle; }
+  table.f th { font-weight: normal; width: 17mm; text-align: center; line-height: 1.3; }
+  table.f th.v { writing-mode: vertical-rl; letter-spacing: 6mm; text-align: center; }
+  tr.r1 td, tr.r1 th { height: 12mm; }
+  tr.r2 td, tr.r2 th { height: 14mm; }
+  tr.r3 td, tr.r3 th { height: 18mm; }
+  tr.r4 td, tr.r4 th { height: 14mm; }
+  td.c { text-align: center; white-space: nowrap; }
+  ol { margin: 0; padding-left: 7mm; }
+  ol.n li { margin: 1.5mm 0; font-size: 12.5pt; }
+  ol.att li { margin: 2mm 0; font-size: 12pt; line-height: 1.45; }
+  .ft { display: flex; justify-content: space-between; margin-top: 5mm; font-size: 12pt; }
+
+  .ed { display: inline-block; min-width: 2.2em; text-align: center; outline: none; }
+  .ul { border-bottom: 1px solid #000; }
+  .cell { display: block; min-width: 0; }
+  .tg { cursor: pointer; user-select: none; }
+  .code { margin-left: 12mm; }
+  @media screen {
+    .ed:hover, .ed:focus { background: #fff6c8; }
+    .tg:hover { background: #dbeaff; }
+  }
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .noprint { display: none !important; }
+    #forms { padding: 0; }
+    .page { margin: 0; box-shadow: none; min-height: 0; height: 297mm; }
+  }
+</style>
+</head>
+<body>
+
+<div id="panel" class="noprint">
+  <div>
+    <label>手術清單 CSV <input type="file" id="file" accept=".csv,text/csv" multiple></label>
+    <span id="info">尚未匯入</span>
+  </div>
+  <div>
+    <label>回診日期 <input type="date" id="rDate"></label>
+    <label>時間 <input type="time" id="rTime" step="300"></label>
+    <label>第 <input type="text" id="room" style="width:3em"> 診</label>
+    <label>醫師姓氏 <input type="text" id="doc" placeholder="依清單主刀" style="width:6em"></label>
+    <label>主治代號 <input type="text" id="code" placeholder="如 MA7046" style="width:7em"></label>
+  </div>
+  <div>
+    地點：
+    <label><input type="radio" name="loc" value="基隆" checked> 基隆</label>
+    <label><input type="radio" name="loc" value="林口"> 林口</label>
+    說明：
+    <label><input type="checkbox" class="chk" data-j="0" checked> 1 不需掛號</label>
+    <label><input type="checkbox" class="chk" data-j="1"> 2 需要掛號</label>
+    <label><input type="checkbox" class="chk" data-j="2"> 3 健保卡</label>
+    <label><input type="checkbox" class="chk" data-j="3" checked> 4 帶藥</label>
+    <button id="print">列印</button>
+  </div>
+  <div class="hint">上面欄位一改就套用到全部病人；單張要改的話，直接點單子上的字或勾選框。</div>
+  <details>
+    <summary>表單固定文字（說明／注意事項，一行一條；修改後會記在這台電腦）</summary>
+    說明：<textarea id="tNotes"></textarea>
+    注意事項：<textarea id="tAtt"></textarea>
+    <button id="tReset">恢復預設文字</button>
+  </details>
+</div>
+
+<div id="forms"></div>
+
+<script>
+const DEF_NOTES = [
+  '不需要掛號（請自行依預約的時間前往約定地點）',
+  '需要掛號（持本單掛號，免受額滿限制，若掛號排隊太長而約定時間已到，請先行前往約定地點）',
+  '請帶健保卡、身分證。',
+  '請帶開刀當日醫師開立的藥品回診。'
+];
+const DEF_ATT = [
+  '務必依約定時間回診，若有特殊情況未能按時前來，請按一般手續掛號求診。',
+  '到約定地點時出示本單給檢查人員。',
+  '手術當天若有紗布覆蓋眼睛，則不需要點眼藥。',
+  '手術隔天回診，移除紗布，經醫師檢查後才開始點眼藥。',
+  '手術後若有異物感、流眼淚、視力模糊等現象，請勿揉眼或用力閉眼，並避免碰撞眼睛（近視手術除外），這是開刀後之正常反應。',
+  '如果眼力急速減退、異常疼痛、噁心、嘔吐、不明原因之分泌物或任何不適，應馬上回診或至急診求治。',
+  '手術後二星期內，應依醫師指示點藥，且不宜游泳及劇烈運動。',
+  '若有疑問請電話詢問眼科術後 (02)24313131 轉 2487, 2488, 2720。'
+];
+const WEEK = '日一二三四五六';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let txt = JSON.parse(localStorage.getItem('slipText') || 'null') || { notes: DEF_NOTES, att: DEF_ATT };
+let pts = [], surg = null;   // surg: Date of surgery
+
+function parseCSV(s) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function decode(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch (e) { return new TextDecoder('big5').decode(buf); }
+}
+const norm = c => (c || '').trim().replace(/：/g, ':');
+
+function ingest(rows) {
+  for (const r of rows) {
+    const h = r.findIndex((c, i) => norm(c) === '時間' && norm(r[i+1]) === '姓名');
+    if (h < 0) continue;
+    const v = k => norm(r[h + 9 + k]);
+    const chart = v(2);
+    if (!chart) continue;
+    const di = r.findIndex(c => norm(c) === '日期:');
+    const m = di >= 0 && norm(r[di+1]).match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+    if (m && !surg) surg = new Date(+m[1], m[2] - 1, +m[3]);
+    let p = pts.find(x => x.chart === chart);
+    if (!p) {
+      p = { time: v(0), name: v(1), chart, age: parseInt(v(4)) || '', sex: v(5), surgeon: v(6), procs: [], eye: '' };
+      pts.push(p);
+    }
+    const pi = r.findIndex(c => norm(c) === '手術法:');
+    if (pi >= 0) { const n = norm(r[pi+2]) || norm(r[pi+1]); if (n && !p.procs.includes(n)) p.procs.push(n); }
+    const ei = r.findIndex(c => norm(c) === '範圍:');
+    if (ei >= 0 && norm(r[ei+1])) { const e = norm(r[ei+1]); p.eye = { '右': 'OD', '左': 'OS', '雙': 'OU', '雙側': 'OU' }[e] || e; }
+  }
+}
+
+const mins = t => { const [a, b] = (t || '0:0').split(':'); return +a * 60 + (+b || 0); };
+
+// 共用欄位 → 寫入每位病人
+function applyCommon(keys) {
+  const rd = $('rDate').value, rt = $('rTime').value;
+  for (const p of pts) {
+    if (keys.includes('rDate')) { const d = rd ? new Date(rd + 'T00:00') : null; p.m = d ? d.getMonth() + 1 : ''; p.d = d ? d.getDate() : ''; }
+    if (keys.includes('rTime')) {
+      if (rt) { let [H, M] = rt.split(':').map(Number); p.ap = H < 12 ? '上午' : '下午'; p.h = H > 12 ? H - 12 : H; p.mi = String(M).padStart(2, '0'); }
+      else { p.ap = ''; p.h = ''; p.mi = ''; }
+    }
+    if (keys.includes('room')) p.room = $('room').value;
+    if (keys.includes('doc')) p.doc = $('doc').value || (p.surgeon || '').slice(0, 1);
+    if (keys.includes('code')) p.code = $('code').value;
+    if (keys.includes('loc')) p.loc = document.querySelector('input[name=loc]:checked').value;
+    if (keys.includes('chk')) p.chk = [...document.querySelectorAll('.chk')].map(x => x.checked);
+  }
+}
+const ALL = ['rDate', 'rTime', 'room', 'doc', 'code', 'loc', 'chk'];
+
+function ed(i, k, cls = 'ul') { return `<span class="ed ${cls}" contenteditable data-i="${i}" data-k="${k}">${esc(pts[i][k])}</span>`; }
+function tg(i, k, val) { const on = pts[i][k] === val; return `<span class="tg" data-i="${i}" data-k="${k}" data-v="${val}">${on ? '☑' : '☐'}</span>`; }
+function tc(i, j) { return `<span class="tg" data-i="${i}" data-k="chk" data-j="${j}">${pts[i].chk[j] ? '☑' : '☐'}</span>`; }
+
+function form(i) {
+  const s = surg;
+  const dt = s ? `${s.getFullYear() - 1911} 年 ${s.getMonth() + 1} 月 ${s.getDate()} 日（星期${WEEK[s.getDay()]}）` : '年　月　日（星期　）';
+  return `<section class="page">
+  <div class="hdr"><h1>眼科開刀後檢查回診單</h1><div class="dt">${dt}</div></div>
+  <table class="f">
+    <colgroup><col style="width:17mm"><col><col style="width:26mm"><col><col style="width:14mm"><col style="width:26mm"><col style="width:14mm"><col style="width:16mm"></colgroup>
+    <tr class="r1"><th>姓名</th><td>${ed(i,'name','cell')}</td><th>病歷號碼</th><td>${ed(i,'chart','cell')}</td>
+      <th>性別</th><td>${tg(i,'sex','男')}男 ${tg(i,'sex','女')}女</td><th>年齡</th><td>${ed(i,'age','cell')}</td></tr>
+    <tr class="r2"><th>回診<br>時間</th><td colspan="7">${ed(i,'m')} 月 ${ed(i,'d')} 日（${tg(i,'ap','上午')}上午 ${tg(i,'ap','下午')}下午）${ed(i,'h')} 時 ${ed(i,'mi')} 分</td></tr>
+    <tr class="r3"><th>回診<br>地點</th><td colspan="5">${tg(i,'loc','基隆')} 基隆 5 樓眼科門診區 第 ${ed(i,'room')} 診<br>${tg(i,'loc','林口')} 林口 兒童大樓 1 樓 11 眼科病房護理站</td>
+      <td colspan="2" class="c">（${ed(i,'doc')}）醫師</td></tr>
+    <tr class="r4"><th>檢查<br>刀別</th><td colspan="7">${ed(i,'proc','')}<span class="code">${ed(i,'code','')}</span></td></tr>
+    <tr><th class="v">說明</th><td colspan="7"><ol class="n">${txt.notes.map((t, j) => `<li>${tc(i, j)} ${esc(t)}</li>`).join('')}</ol></td></tr>
+    <tr><th class="v">注意事項</th><td colspan="7"><ol class="att">${txt.att.map(t => `<li>${esc(t)}</li>`).join('')}</ol></td></tr>
+  </table>
+  <div class="ft"><span>長庚紀念醫院</span><span>填單人：＿＿＿＿＿＿＿＿</span></div>
+</section>`;
+}
+
+function render() {
+  for (const p of pts) while (p.chk.length < txt.notes.length) p.chk.push(false);
+  $('forms').innerHTML = pts.map((_, i) => form(i)).join('');
+}
+
+async function load(files) {
+  pts = []; surg = null;
+  for (const f of files) ingest(parseCSV(decode(await f.arrayBuffer())));
+  pts.sort((a, b) => mins(a.time) - mins(b.time));
+  for (const p of pts) p.proc = p.procs.map(n => n.replace(/ECCE/g, 'PEA')).join(' + ') + (p.eye ? ` (${p.eye})` : '');
+  if (surg && !$('rDate').value) {                // 預設回診日 = 手術隔天
+    const d = new Date(surg); d.setDate(d.getDate() + 1);
+    $('rDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  applyCommon(ALL);
+  render();
+  $('info').textContent = pts.length
+    ? `手術日 ${surg ? surg.toLocaleDateString('zh-TW') : '?'}，共 ${pts.length} 人：${pts.map(p => p.name).join('、')}`
+    : '找不到病人資料（格式不符？）';
+}
+
+$('file').addEventListener('change', e => load([...e.target.files]));
+['rDate', 'rTime', 'room', 'doc', 'code'].forEach(id => $(id).addEventListener('input', () => { applyCommon([id]); render(); }));
+document.querySelectorAll('input[name=loc]').forEach(x => x.addEventListener('change', () => { applyCommon(['loc']); render(); }));
+document.querySelectorAll('.chk').forEach(x => x.addEventListener('change', () => { applyCommon(['chk']); render(); }));
+$('print').addEventListener('click', () => window.print());
+
+$('forms').addEventListener('input', e => { const t = e.target.closest('.ed'); if (t) pts[t.dataset.i][t.dataset.k] = t.textContent; });
+$('forms').addEventListener('click', e => {
+  const t = e.target.closest('.tg'); if (!t) return;
+  const p = pts[t.dataset.i], k = t.dataset.k;
+  if (k === 'chk') p.chk[t.dataset.j] = !p.chk[t.dataset.j];
+  else p[k] = p[k] === t.dataset.v ? '' : t.dataset.v;
+  render();
+});
+
+function syncText() { $('tNotes').value = txt.notes.join('\n'); $('tAtt').value = txt.att.join('\n'); }
+['tNotes', 'tAtt'].forEach(id => $(id).addEventListener('change', () => {
+  const lines = el => el.value.split('\n').map(s => s.trim()).filter(Boolean);
+  txt = { notes: lines($('tNotes')), att: lines($('tAtt')) };
+  localStorage.setItem('slipText', JSON.stringify(txt)); render();
+}));
+$('tReset').addEventListener('click', () => { txt = { notes: DEF_NOTES, att: DEF_ATT }; localStorage.removeItem('slipText'); syncText(); render(); });
+syncText();
+</script>
+</body>
+</html>
